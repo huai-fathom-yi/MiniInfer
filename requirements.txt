@@ -1,1 +1,2 @@
-transformers>=4.51.0,<5
+torch>=2.3
+transformers==4.57.6

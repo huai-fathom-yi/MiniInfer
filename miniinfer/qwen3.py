@@ -1,4 +1,4 @@
-"""V0.1 只处理无 padding、标准 RoPE、全因果注意力的 Qwen3-0.6B。"""
+"""Qwen3-0.6B: full causal reference and incremental paged forward."""
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -46,7 +46,7 @@ class Attention(nn.Module):
         self.k_norm = RMSNorm(d, c.rms_norm_eps)
         self.o_proj = nn.Linear(h * d, c.hidden_size, bias=False)
 
-    def forward(self, x, table, future):
+    def forward(self, x, table, future, cache=None, layer=0):
         batch, length, _ = x.shape
         shape = (batch, length, -1, self.dim)
         q = self.q_norm(self.q_proj(x).view(shape)).transpose(1, 2)
@@ -54,7 +54,10 @@ class Attention(nn.Module):
         v = self.v_proj(x).view(shape).transpose(1, 2)
         q, k = rotate(q, *table), rotate(k, *table)
 
-        # V0.2 在此处保存 k、v，此时仍只有 KV 头数。
+        if cache is not None:
+            context = cache.attend(layer, q, k, v, self.groups)
+            return self.o_proj(context.transpose(1, 2).reshape(batch, length, -1))
+
         k = k.repeat_interleave(self.groups, dim=1)
         v = v.repeat_interleave(self.groups, dim=1)
         scores = (q @ k.transpose(-2, -1)) * self.dim ** -0.5
@@ -83,8 +86,8 @@ class Block(nn.Module):
         self.post_attention_layernorm = RMSNorm(c.hidden_size, c.rms_norm_eps)
         self.mlp = MLP(c)
 
-    def forward(self, x, table, future):
-        x = x + self.self_attn(self.input_layernorm(x), table, future)
+    def forward(self, x, table, future, cache=None, layer=0):
+        x = x + self.self_attn(self.input_layernorm(x), table, future, cache, layer)
         return x + self.mlp(self.post_attention_layernorm(x))
 
 
@@ -101,12 +104,21 @@ class Qwen3(nn.Module):
         if c.tie_word_embeddings:
             self.lm_head.weight = self.model.embed_tokens.weight
 
-    def forward(self, ids):
+    def forward(self, ids, cache=None):
         x = self.model.embed_tokens(ids)
         length = ids.size(1)
-        table = rope_table(length, self.config.head_dim, self.config.rope_theta,
-                           x.device, x.dtype)
-        future = torch.ones(length, length, device=x.device, dtype=torch.bool).triu(1)
-        for layer in self.model.layers:
-            x = layer(x, table, future)
+        if cache is None:
+            table = rope_table(length, self.config.head_dim, self.config.rope_theta,
+                               x.device, x.dtype)
+            future = torch.ones(length, length, device=x.device, dtype=torch.bool).triu(1)
+        else:
+            # The position of the next token is the length BEFORE this append.
+            cos, sin = rope_table(cache.max_len, self.config.head_dim,
+                                  self.config.rope_theta, x.device, x.dtype)
+            table = (cos[cache.positions][:, None], sin[cache.positions][:, None])
+            future = None
+        for i, layer in enumerate(self.model.layers):
+            x = layer(x, table, future, cache, i)
+        if cache is not None:
+            x = x[:, -1:]
         return self.lm_head(self.model.norm(x))

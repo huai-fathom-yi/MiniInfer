@@ -5,6 +5,7 @@ from transformers import Qwen3Config, Qwen3ForCausalLM
 
 from .qwen3 import Qwen3
 from .decode import greedy
+from .engine import Engine
 
 
 @torch.inference_mode()
@@ -56,6 +57,13 @@ def check(source=None):
     changed[:, -1] = 9
     torch.testing.assert_close(net(changed)[:, :-1], actual["lm_head"][:, :-1])
     print("causality OK")
+    # Cross a page boundary on the same teacher-forced prefix.
+    engine = Engine(net, block=2, mode="float")
+    for start, end in [(0, 2), (2, 3), (3, 4)]:
+        cached = engine.forward([0, 1], ids[:, start:end].tolist())
+        target = expected["lm_head"][:, end - 1]
+        print("cached length", end, "max_abs", (cached - target).abs().max().item())
+        torch.testing.assert_close(cached, target, atol=2e-4, rtol=1e-4)
 
     def step(tokens, state):
         logits = net(torch.tensor([tokens]))

@@ -1,0 +1,121 @@
+{
+  "model": "qwen3",
+  "layers": 28,
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "dtype": "torch.bfloat16",
+  "torch": "2.9.1+cu130",
+  "transformers": "4.57.6",
+  "backend": "triton",
+  "block": 16,
+  "prompt_tokens": 128,
+  "batch_size": 2,
+  "output_tokens": 16,
+  "repeats": 3,
+  "results": [
+    {
+      "mode": "float",
+      "budget_bytes": 33030144,
+      "kv_bytes": 33030144,
+      "peak_kv_bytes": 33030144,
+      "pages": {
+        "float": 18,
+        "int8": 0,
+        "int4": 0
+      },
+      "conversions": {
+        "8": 0,
+        "4": 0
+      },
+      "peak_cuda_bytes": 1556866048,
+      "ttft_ms": 203.597,
+      "tpot_ms": 21.485,
+      "output_tok_s": 60.855,
+      "top1_agreement": 1.0,
+      "kl_nats": 0.0
+    },
+    {
+      "mode": "int8",
+      "budget_bytes": 33030144,
+      "kv_bytes": 18808832,
+      "peak_kv_bytes": 18808832,
+      "pages": {
+        "float": 2,
+        "int8": 16,
+        "int4": 0
+      },
+      "conversions": {
+        "8": 16,
+        "4": 0
+      },
+      "peak_cuda_bytes": 1541236736,
+      "ttft_ms": 295.547,
+      "tpot_ms": 26.779,
+      "output_tok_s": 46.278,
+      "top1_agreement": 1.0,
+      "kl_nats": 0.0023028410505503416
+    },
+    {
+      "mode": "int4",
+      "budget_bytes": 33030144,
+      "kv_bytes": 11468800,
+      "peak_kv_bytes": 11468800,
+      "pages": {
+        "float": 2,
+        "int8": 0,
+        "int4": 16
+      },
+      "conversions": {
+        "8": 0,
+        "4": 16
+      },
+      "peak_cuda_bytes": 1534814208,
+      "ttft_ms": 363.998,
+      "tpot_ms": 20.832,
+      "output_tok_s": 46.507,
+      "top1_agreement": 0.84375,
+      "kl_nats": 0.28001853823661804
+    },
+    {
+      "mode": "fixed",
+      "budget_bytes": 33030144,
+      "kv_bytes": 20586496,
+      "peak_kv_bytes": 20586496,
+      "pages": {
+        "float": 4,
+        "int8": 14,
+        "int4": 0
+      },
+      "conversions": {
+        "8": 14,
+        "4": 0
+      },
+      "peak_cuda_bytes": 1544194048,
+      "ttft_ms": 234.105,
+      "tpot_ms": 20.945,
+      "output_tok_s": 58.322,
+      "top1_agreement": 1.0,
+      "kl_nats": 0.0015878755366429687
+    },
+    {
+      "mode": "adaptive",
+      "budget_bytes": 14680064,
+      "kv_bytes": 14680064,
+      "peak_kv_bytes": 14680064,
+      "pages": {
+        "float": 2,
+        "int8": 7,
+        "int4": 9
+      },
+      "conversions": {
+        "8": 16,
+        "4": 9
+      },
+      "peak_cuda_bytes": 1539567616,
+      "ttft_ms": 363.426,
+      "tpot_ms": 25.39,
+      "output_tok_s": 43.602,
+      "top1_agreement": 1.0,
+      "kl_nats": 0.04588624835014343
+    }
+  ]
+}
